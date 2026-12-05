@@ -213,9 +213,7 @@ def _check_isabelle(
     status = "ok" if proc.returncode == 0 else "warning"
     message = output or f"Found Isabelle at {resolved}"
     first_line = next((line for line in output.splitlines() if line.strip()), "")
-    if config.isabelle_version and not isabelle_versions_match(
-        config.isabelle_version, first_line
-    ):
+    if config.isabelle_version and not isabelle_versions_match(config.isabelle_version, first_line):
         return DoctorCheck(
             "isabelle",
             "warning",
