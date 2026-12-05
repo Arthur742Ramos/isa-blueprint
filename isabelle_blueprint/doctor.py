@@ -13,6 +13,7 @@ from pathlib import Path
 from isabelle_blueprint import __version__
 from isabelle_blueprint.config import DEFAULT_CONFIG_NAME, BlueprintConfig, load_config
 from isabelle_blueprint.errors import BlueprintError, ParseError, ValidationError
+from isabelle_blueprint.isabelle.version import isabelle_versions_match
 from isabelle_blueprint.parser import parse_blueprint, parse_blueprint_file
 
 #: External-tool checks that ``doctor --require`` can gate on. Each entry is the
@@ -211,7 +212,10 @@ def _check_isabelle(
     output = (proc.stdout or proc.stderr).strip()
     status = "ok" if proc.returncode == 0 else "warning"
     message = output or f"Found Isabelle at {resolved}"
-    if config.isabelle_version and config.isabelle_version not in output:
+    first_line = next((line for line in output.splitlines() if line.strip()), "")
+    if config.isabelle_version and not isabelle_versions_match(
+        config.isabelle_version, first_line
+    ):
         return DoctorCheck(
             "isabelle",
             "warning",

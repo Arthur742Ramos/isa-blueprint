@@ -11,7 +11,7 @@ permissions:
 
 jobs:
   kernel:
-    name: Isabelle2025-2 integration
+    name: Isabelle2026 integration
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     env:
@@ -21,19 +21,19 @@ jobs:
       - uses: actions/setup-python@a309ff8b426b58ec0e2a45f0f869d46889d02405  # v6
         with:
           python-version: '3.12'
-      - name: Install checksum-pinned Isabelle2025-2
+      - name: Install checksum-pinned Isabelle2026
         shell: bash
         run: |
           set -euo pipefail
-          archive="$RUNNER_TEMP/Isabelle2025-2_linux.tar.gz"
+          archive="$RUNNER_TEMP/Isabelle2026_linux.tar.gz"
           curl --fail --location --retry 3 --retry-all-errors --connect-timeout 30 \
             --max-time 600 --proto '=https' --proto-redir '=https' \
-            'https://dist.isabelle.cit.tum.de/dist/Isabelle2025-2_linux.tar.gz?token=Isabelle' \
+            'https://dists.isabelle.cit.tum.de/dist/Isabelle2026_linux.tar.gz?token=Isabelle' \
             --output "$archive"
-          echo "a20a507bc7c1270d8be96a9f3fbec06345387789d2dc2c4d3df6260d47bfb33c  $archive" \
+          echo "858c995b32216b3876bf395c3be843147d1f1eee404bc6c958d7534ee335e48d  $archive" \
             | sha256sum --check
           tar --extract --gzip --file "$archive" --directory "$RUNNER_TEMP"
-          echo "$RUNNER_TEMP/Isabelle2025-2/bin" >> "$GITHUB_PATH"
+          echo "$RUNNER_TEMP/Isabelle2026/bin" >> "$GITHUB_PATH"
       - name: Install package and fixture test dependencies
         run: python -m pip install -e ".[mcp]" pytest
       - name: Verify kernel proof classifications and fresh cache evidence

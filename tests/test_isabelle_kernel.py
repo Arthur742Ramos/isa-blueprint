@@ -28,7 +28,7 @@ def kernel_project(tmp_path, monkeypatch):
     executable = shutil.which("isabelle")
     assert executable is not None, "kernel fixture requested but Isabelle is missing"
     version = run_capture([executable, "version"], timeout=30)
-    assert version.returncode == 0 and version.stdout.strip() == "Isabelle2025-2"
+    assert version.returncode == 0 and version.stdout.strip() == "Isabelle2026"
     user_home = tmp_path / "isabelle-user"
     monkeypatch.setenv("USER_HOME", str(user_home))
     home = run_capture([executable, "getenv", "-b", "ISABELLE_HOME_USER"], timeout=30)

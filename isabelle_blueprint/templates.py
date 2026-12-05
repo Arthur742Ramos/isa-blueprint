@@ -115,7 +115,7 @@ blueprint = "blueprint.md"
 [isabelle]
 # session = "My_Session"
 # executable = "isabelle"
-# version = "Isabelle2025-2"
+# version = "Isabelle2026"
 # timeout = 600  # max seconds for `isabelle build`/`dump`; omit to wait indefinitely
 
 [afp]
@@ -135,7 +135,7 @@ blueprint = "blueprint.md"
 [isabelle]
 session = "My_AFP_Session"
 # executable = "isabelle"
-# version = "Isabelle2025-2"
+# version = "Isabelle2026"
 # timeout = 600
 
 [afp]
