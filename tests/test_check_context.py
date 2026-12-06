@@ -103,3 +103,20 @@ def test_report_provenance_includes_configured_session_and_directories(tmp_path,
         {"isabelle_executable": "other-isabelle"},
     ]:
         assert check_context.project_fingerprint(project, **(options | changes)) != original
+
+
+def test_isabelle2026_short_digest_form_is_rejected(probe):
+    # Isabelle2026 prints Message_Digest values as "SHA1:" + 12 hex digits; such a
+    # truncated marker must never be accepted as a complete source fingerprint.
+    _, response, _, run = probe
+    response.stdout = "ISABELLE_BLUEPRINT_CONTEXT\tSHA1:0123456789ab\n"
+    assert run() is None
+
+
+def test_probe_hashes_with_the_jdk_not_isabelle_digest_printing(probe):
+    _, _, calls, run = probe
+    run()
+    script = calls[0][0][3]
+    assert 'MessageDigest.getInstance("SHA-1")' in script
+    assert "SHA1.digest(" not in script
+    assert "{{" not in script and "}}" not in script

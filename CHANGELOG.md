@@ -7,7 +7,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-No unreleased changes yet.
+### Fixed
+
+- **Isabelle2026 incremental checks.** The native source fingerprint probe no
+  longer relies on Isabelle's printed SHA-1. Isabelle2026 prints digests in a
+  short `SHA1:` prefix form, so every probe failed closed and `check` could never
+  reuse cached proof evidence. The digest is now computed with the JDK; values
+  on Isabelle2025-2 are unchanged, so existing caches stay valid.
+- `compat` and `doctor` compare `[isabelle].version` the same way. Official
+  releases match exactly, so `doctor` no longer accepts `Isabelle2025` for an
+  `Isabelle2025-2` installation, and both accept a bare `version = "2026"`.
+  A `compat` version mismatch now names the pin for the installed release.
+
+### Changed
+
+- The hosted kernel job, templates and docs target Isabelle2026. The job
+  downloads from `dists.isabelle.cit.tum.de`, which the Isabelle site now
+  redirects to.
 
 ## [1.19.0] - 2026-10-11
 

@@ -10,6 +10,10 @@ from dataclasses import asdict, dataclass, field
 from pathlib import Path
 
 from isabelle_blueprint.config import BlueprintConfig
+from isabelle_blueprint.isabelle.version import (
+    isabelle_versions_match,
+    normalize_isabelle_version,
+)
 
 
 @dataclass
@@ -112,18 +116,25 @@ def _check_isabelle_version(report: CompatibilityReport, executable: str) -> Non
     report.actual_isabelle_version = (
         proc.stdout.strip().splitlines()[-1] if proc.stdout.strip() else ""
     )
-    if (
-        report.expected_isabelle_version
-        and report.actual_isabelle_version != report.expected_isabelle_version
+    if report.expected_isabelle_version and not isabelle_versions_match(
+        report.expected_isabelle_version, report.actual_isabelle_version
     ):
         report.issues.append(
             CompatibilityIssue(
                 "error",
                 "isabelle-version-mismatch",
                 f"Expected Isabelle {report.expected_isabelle_version}, "
-                f"found {report.actual_isabelle_version}",
+                f"found {report.actual_isabelle_version}"
+                + _pin_hint(report.actual_isabelle_version),
             )
         )
+
+
+def _pin_hint(actual: str) -> str:
+    release = normalize_isabelle_version(actual)
+    if release is None:
+        return ""
+    return f"; if this installation is intended, set [isabelle].version = {release!r}"
 
 
 def _check_session(report: CompatibilityReport, config: BlueprintConfig) -> None:

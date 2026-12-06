@@ -423,7 +423,7 @@ blueprint = "blueprint.md"
 session = "My_Session"
 # executable = "isabelle"
 # dirs = ["."]
-# version = "Isabelle2025-2"
+# version = "Isabelle2026"
 
 [afp]
 # root = "/path/to/afp"
@@ -434,6 +434,11 @@ session = "My_Session"
 build_dir = "build"
 site_dir = "site"
 ```
+
+`[isabelle].version` pins the release reported by `isabelle version`, either as
+`"Isabelle2026"` or `"2026"`. `compat` reports a mismatch as an error and `doctor`
+as a warning; releases compare exactly, so `"Isabelle2025"` does not match
+Isabelle2025-2.
 
 `compat` uses the Isabelle and AFP pins for diagnostics. `check` builds only the
 directories passed to Isabelle, so AFP-backed projects should add the AFP

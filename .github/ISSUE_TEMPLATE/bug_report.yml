@@ -40,7 +40,7 @@ body:
     id: isabelle
     attributes:
       label: Isabelle version
-      placeholder: "Isabelle2024"
+      placeholder: "Isabelle2026"
   - type: textarea
     id: logs
     attributes:

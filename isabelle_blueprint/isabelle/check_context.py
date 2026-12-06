@@ -83,6 +83,9 @@ def session_fingerprint(
     sources and auxiliary files (including ML), plus parsed ROOT configuration.
     Fail closed if Isabelle cannot supply the complete evidence.
     """
+    # Hash with the JDK, not Isabelle's SHA1: since Isabelle2026 its digests print
+    # as a 12-digit "SHA1:" prefix form. Type patterns narrow the nullable Java
+    # results, so the script compiles with and without Scala's -Yexplicit-nulls.
     names = ", ".join(json.dumps(name) for name in sorted(set(sessions)))
     dirs = ", ".join(f"Path.explode({json.dumps(str(p.resolve()))})" for p in directories)
     script = f"""{{
@@ -96,7 +99,16 @@ val sources = selected.imports_topological_order.sorted.map(name =>
 val settings = List("ISABELLE_HOME", "ISABELLE_IDENTIFIER", "ML_HOME", "ML_PLATFORM",
   "ML_OPTIONS", "ISABELLE_BUILD_OPTIONS").map(name =>
     name + "=" + Isabelle_System.getenv(name))
-println("{_PREFIX}" + SHA1.digest((sources ::: settings).mkString("\\n")))
+val payload = (sources ::: settings).mkString("\\n")
+val digest = java.security.MessageDigest.getInstance("SHA-1") match {{
+  case md: java.security.MessageDigest =>
+    md.digest(payload.getBytes(java.nio.charset.StandardCharsets.UTF_8)) match {{
+      case bytes: Array[Byte] => bytes.map(b => "%02x".format(b & 0xff)).mkString
+      case _ => ""
+    }}
+  case _ => ""
+}}
+println("{_PREFIX}" + digest)
 System.exit(0)
 }}
 """

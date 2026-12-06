@@ -52,7 +52,7 @@ It does not install Isabelle: the smoke `check` and `compat` commands exercise
 graceful degradation when the executable is missing. Passing package CI does
 not certify any example or downstream formalization with Isabelle's kernel.
 
-The separate `Isabelle kernel` job installs checksum-pinned Isabelle2025-2 on
+The separate `Isabelle kernel` job installs checksum-pinned Isabelle2026 on
 a hosted Linux runner. Its small fixture checks a complete proof (`proved`),
 `sorry` (`tainted`), a missing fact (`not_found`, with other facts unverified),
 and failed/missing status exports. It also edits source, ML, ROOT metadata,
