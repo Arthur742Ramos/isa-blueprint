@@ -166,6 +166,34 @@ def test_latex_invalid_explicit_status_raises_parse_error():
         )
 
 
+def test_latex_status_shorthand_accepts_named():
+    project = _parse(
+        r"""
+        \begin{lemma}
+        \label{lem-named}
+        \status{named}
+        Body.
+        \end{lemma}
+        """
+    )
+    assert project.nodes[0].status.formal == FormalStatus.NAMED
+
+
+def test_latex_unknown_status_shorthand_raises_parse_error():
+    # Regression: an unrecognised \status{...} token used to be ignored silently.
+    with pytest.raises(ParseError, match=r"invalid status 'proven'.*\(blueprint\.tex:2\)"):
+        _parse(
+            r"""
+            \begin{lemma}
+            \label{lem-typo}
+            \isabelle{Demo.typo}
+            \status{proven}
+            Body.
+            \end{lemma}
+            """
+        )
+
+
 def test_latex_accepts_explicit_isabelle_theory_and_session_macros():
     project = _parse(
         r"""

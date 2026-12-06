@@ -103,3 +103,33 @@ def coerce_status(enum_cls: type[_StatusEnumT], value: object) -> _StatusEnumT:
         axis = _AXIS_NAMES.get(enum_cls, enum_cls.__name__)
         valid = ", ".join(member.value for member in enum_cls)
         raise ValueError(f"invalid {axis} status {token!r}; expected one of: {valid}") from None
+
+
+# Legacy aliases accepted by the single-token status shorthand
+# (``status: planned`` in Markdown, ``\status{planned}`` in LaTeX).
+_SHORTHAND_ALIASES: dict[str, BlueprintStatus] = {"planned": BlueprintStatus.WRITTEN}
+
+
+def resolve_status_shorthand(value: object) -> tuple[str, StrEnum]:
+    """Resolve a single-token status shorthand to ``(axis, member)``.
+
+    The shorthand (``status: proved``) names one value on exactly one axis.
+    The three axes have disjoint value sets, so every member of every axis is
+    accepted, plus the legacy ``planned`` alias. Tokens are normalised like
+    :func:`coerce_status`. An unrecognised token raises :class:`ValueError`
+    listing every accepted token, so a typo such as ``status: proven`` is
+    reported instead of being silently dropped.
+    """
+    token = str(value).strip().lower()
+    if token in _SHORTHAND_ALIASES:
+        return "blueprint", _SHORTHAND_ALIASES[token]
+    for enum_cls in (BlueprintStatus, FormalStatus, AgentStatus):
+        if token in enum_cls._value2member_map_:
+            return _AXIS_NAMES[enum_cls], enum_cls(token)
+    valid = ", ".join(
+        sorted(
+            {m.value for cls in (BlueprintStatus, FormalStatus, AgentStatus) for m in cls}
+            | set(_SHORTHAND_ALIASES)
+        )
+    )
+    raise ValueError(f"invalid status {token!r}; expected one of: {valid}")

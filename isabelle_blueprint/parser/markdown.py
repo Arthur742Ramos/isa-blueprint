@@ -70,6 +70,7 @@ from isabelle_blueprint.model.status import (
     BlueprintStatus,
     FormalStatus,
     coerce_status,
+    resolve_status_shorthand,
 )
 
 # ---------------------------------------------------------------------------
@@ -361,7 +362,7 @@ def _block_to_node(block: _RawBlock) -> BlueprintNode:
     isabelle_ref = _parse_isabelle_ref(metadata)
     effort = _parse_effort(metadata, block.source_file, block.source_line)
     had_status = "status" in metadata
-    status = _parse_status(metadata)
+    status = _parse_status(metadata, block.source_file, block.source_line)
 
     statement, informal_proof = _split_body(block.body_lines)
 
@@ -466,25 +467,27 @@ def _parse_isabelle_ref(metadata: dict) -> IsabelleRef:
     raise ParseError(f"unsupported 'isabelle:' value of type {type(raw).__name__}")
 
 
-def _parse_status(metadata: dict) -> NodeStatus:
+def _parse_status(metadata: dict, source: str | None = None, line: int | None = None) -> NodeStatus:
     raw = metadata.pop("status", None)
     status = NodeStatus()
     if raw is None:
         return status
     if isinstance(raw, str):
-        # Legacy single-string status: map to the closest enum.
-        token = raw.strip().lower()
-        if token in {"stub", "written", "reviewed"}:
-            status.blueprint = BlueprintStatus(token)
-        elif token in {"planned"}:
-            status.blueprint = BlueprintStatus.WRITTEN
-        elif token in {"proved", "found", "missing", "not_found", "tainted", "stale", "broken"}:
-            status.formal = FormalStatus(token)
-        elif token in {"ready", "blocked", "solved", "attempted", "needs_human", "in_progress"}:
-            status.agent = AgentStatus(token)
+        # Single-token shorthand: the token selects its own axis. Unknown
+        # tokens are an error (as in the mapping form) rather than being
+        # silently dropped, which used to leave the node at stub/missing.
+        try:
+            axis, member = resolve_status_shorthand(raw)
+        except ValueError as exc:
+            raise ParseError(str(exc), source=source, line=line) from None
+        setattr(status, axis, member)
         return status
     if not isinstance(raw, dict):
-        raise ParseError(f"unsupported 'status:' value of type {type(raw).__name__}")
+        raise ParseError(
+            f"unsupported 'status:' value of type {type(raw).__name__}",
+            source=source,
+            line=line,
+        )
     try:
         if "blueprint" in raw:
             status.blueprint = coerce_status(BlueprintStatus, raw["blueprint"])
@@ -493,7 +496,7 @@ def _parse_status(metadata: dict) -> NodeStatus:
         if "agent" in raw:
             status.agent = coerce_status(AgentStatus, raw["agent"])
     except ValueError as exc:
-        raise ParseError(str(exc)) from exc
+        raise ParseError(str(exc), source=source, line=line) from exc
     return status
 
 

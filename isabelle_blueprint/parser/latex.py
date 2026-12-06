@@ -23,6 +23,7 @@ from isabelle_blueprint.model.status import (
     BlueprintStatus,
     FormalStatus,
     coerce_status,
+    resolve_status_shorthand,
 )
 
 _ENV_KINDS = [
@@ -250,7 +251,7 @@ def _block_to_node(block: _LatexBlock) -> BlueprintNode:
         statement_source = statement_source[:start] + statement_source[end:]
     statement = _clean_body(_COMMAND_LINE_RE.sub("", statement_source))
 
-    status, explicit = _parse_latex_status(block.body)
+    status, explicit = _parse_latex_status(block.body, block.source_file, block.source_line)
     if not explicit["blueprint"] and statement:
         status.blueprint = BlueprintStatus.WRITTEN
     if not explicit["formal"]:
@@ -359,14 +360,19 @@ def _split_csv(text: str) -> list[str]:
     return [part.strip() for part in re.split(r"[, \n]+", text) if part.strip()]
 
 
-def _parse_latex_status(text: str) -> tuple[NodeStatus, dict[str, bool]]:
+def _parse_latex_status(
+    text: str, source: str | None = None, line: int | None = None
+) -> tuple[NodeStatus, dict[str, bool]]:
     status = NodeStatus()
     explicit = {"blueprint": False, "formal": False, "agent": False}
     shorthand = _first(_STATUS_RE, text)
     if shorthand:
-        axis = _apply_status_token(status, shorthand)
-        if axis:
-            explicit[axis] = True
+        try:
+            axis, member = resolve_status_shorthand(shorthand)
+        except ValueError as exc:
+            raise ParseError(f"\\status{{...}}: {exc}", source=source, line=line) from None
+        setattr(status, axis, member)
+        explicit[axis] = True
 
     blueprint = _first(_BLUEPRINT_STATUS_RE, text)
     formal = _first(_FORMAL_STATUS_RE, text)
@@ -382,34 +388,8 @@ def _parse_latex_status(text: str) -> tuple[NodeStatus, dict[str, bool]]:
             status.agent = coerce_status(AgentStatus, agent)
             explicit["agent"] = True
     except ValueError as exc:
-        raise ParseError(str(exc)) from exc
+        raise ParseError(str(exc), source=source, line=line) from exc
     return status, explicit
-
-
-def _apply_status_token(status: NodeStatus, raw: str) -> str | None:
-    token = raw.strip().lower()
-    if token in {"stub", "written", "reviewed"}:
-        status.blueprint = BlueprintStatus(token)
-        return "blueprint"
-    if token == "planned":
-        status.blueprint = BlueprintStatus.WRITTEN
-        return "blueprint"
-    if token in {
-        "proved",
-        "found",
-        "missing",
-        "not_found",
-        "tainted",
-        "stale",
-        "broken",
-        "failed_check",
-    }:
-        status.formal = FormalStatus(token)
-        return "formal"
-    if token in {"ready", "blocked", "solved", "attempted", "needs_human", "in_progress"}:
-        status.agent = AgentStatus(token)
-        return "agent"
-    return None
 
 
 def _title_from_label(label: str) -> str:
