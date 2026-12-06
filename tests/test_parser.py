@@ -150,6 +150,45 @@ def test_invalid_explicit_status_raises_parse_error():
         )
 
 
+@pytest.mark.parametrize(
+    ("token", "axis", "expected"),
+    [
+        ("named", "formal", FormalStatus.NAMED),
+        ("failed_check", "formal", FormalStatus.FAILED_CHECK),
+        ("Proved", "formal", FormalStatus.PROVED),
+        ("planned", "blueprint", BlueprintStatus.WRITTEN),
+        ("needs_human", "agent", AgentStatus.NEEDS_HUMAN),
+    ],
+)
+def test_status_shorthand_accepts_every_axis_value(token, axis, expected):
+    project = _parse(
+        f"""
+        ::: lemma {{#l}}
+        isabelle: T.l
+        status: {token}
+
+        Body.
+        :::
+        """
+    )
+    assert getattr(project.nodes[0].status, axis) == expected
+
+
+def test_unknown_status_shorthand_raises_parse_error():
+    # Regression: a typo used to be silently dropped, leaving the node at
+    # blueprint=stub / formal=missing with no diagnostic at all.
+    with pytest.raises(ParseError, match=r"invalid status 'proven'.*\(t\.md:2\)"):
+        _parse(
+            """
+            ::: theorem {#thm}
+            status: proven
+
+            Body.
+            :::
+            """
+        )
+
+
 def test_isabelle_shorthand_derives_theory():
     project = _parse(
         """
@@ -484,3 +523,15 @@ def test_parse_blueprint_file_strips_leading_utf8_bom(tmp_path):
     project = parse_blueprint_file(path)
     assert len(project.nodes) == 1
     assert project.nodes[0].id == "lem-one"
+
+
+def test_cli_reports_unknown_status_shorthand(tmp_path, capsys):
+    from isabelle_blueprint.cli import main
+
+    (tmp_path / "blueprint.md").write_text(
+        "::: lemma {#a}\nstatus: proven\n\nBody.\n:::\n", encoding="utf-8"
+    )
+    assert main(["status", str(tmp_path)]) == 1
+    err = capsys.readouterr().err
+    assert "invalid status 'proven'" in err
+    assert "blueprint.md:1" in err

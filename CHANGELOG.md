@@ -9,6 +9,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **Status shorthand no longer drops values silently.** A Markdown
+  `status: <token>` line or a LaTeX `\status{<token>}` with an unrecognised
+  token (for example the typo `status: proven`) used to be ignored without a
+  diagnostic, leaving the node at `stub`/`missing`. It is now a parse error that
+  names the file, the line and the accepted tokens, matching the explicit
+  `status:` mapping and `\formalstatus{...}` macros. The shorthand also now
+  accepts every status value: Markdown was missing `named` and `failed_check`,
+  and LaTeX was missing `named`.
+
 - **Isabelle2026 incremental checks.** The native source fingerprint probe no
   longer relies on Isabelle's printed SHA-1. Isabelle2026 prints digests in a
   short `SHA1:` prefix form, so every probe failed closed and `check` could never

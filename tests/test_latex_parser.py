@@ -166,6 +166,58 @@ def test_latex_invalid_explicit_status_raises_parse_error():
         )
 
 
+def test_latex_status_shorthand_accepts_named():
+    project = _parse(
+        r"""
+        \begin{lemma}
+        \label{lem-named}
+        \status{named}
+        Body.
+        \end{lemma}
+        """
+    )
+    assert project.nodes[0].status.formal == FormalStatus.NAMED
+
+
+def test_latex_unknown_status_shorthand_raises_parse_error():
+    # Regression: an unrecognised \status{...} token used to be ignored silently.
+    with pytest.raises(ParseError, match=r"invalid status 'proven'.*\(blueprint\.tex:2\)"):
+        _parse(
+            r"""
+            \begin{lemma}
+            \label{lem-typo}
+            \isabelle{Demo.typo}
+            \status{proven}
+            Body.
+            \end{lemma}
+            """
+        )
+
+
+@pytest.mark.parametrize("comment_start", ["%", r"\\%"])
+def test_latex_commented_status_is_ignored(comment_start):
+    project = _parse(
+        r"""
+        \begin{lemma}
+        \label{lem-comment}
+        """
+        + comment_start
+        + r""" \status{proven} \formalstatus{typo}
+        Body. \% remains literal. \status{named}
+        \end{lemma}
+        """
+    )
+    assert project.nodes[0].status.formal == FormalStatus.NAMED
+
+
+@pytest.mark.parametrize("verbatim", [r"\verb|%|", r"\verb*+% \status{typo}+", r"\verb%text%"])
+def test_latex_status_after_literal_percent_is_active(verbatim):
+    project = _parse(
+        r"\begin{lemma}\label{lem-literal} Body. " + verbatim + r" \status{proved} \end{lemma}"
+    )
+    assert project.nodes[0].status.formal == FormalStatus.PROVED
+
+
 def test_latex_accepts_explicit_isabelle_theory_and_session_macros():
     project = _parse(
         r"""
