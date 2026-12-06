@@ -57,6 +57,7 @@ _ISABELLE_THEORY_RE = re.compile(r"\\isabelletheory\{(?P<value>[^{}]+)\}")
 _ISABELLE_SESSION_RE = re.compile(r"\\isabellesession\{(?P<value>[^{}]+)\}")
 _USES_RE = re.compile(r"\\uses\{(?P<value>[^{}]*)\}")
 _TAGS_RE = re.compile(r"\\tags\{(?P<value>[^{}]*)\}")
+_COMMENT_RE = re.compile(r"(?<!\\)((?:\\\\)*)%[^\r\n]*")
 _STATUS_RE = re.compile(r"\\status\{(?P<value>[^{}]+)\}")
 _BLUEPRINT_STATUS_RE = re.compile(r"\\blueprintstatus\{(?P<value>[^{}]+)\}")
 _FORMAL_STATUS_RE = re.compile(r"\\formalstatus\{(?P<value>[^{}]+)\}")
@@ -363,6 +364,8 @@ def _split_csv(text: str) -> list[str]:
 def _parse_latex_status(
     text: str, source: str | None = None, line: int | None = None
 ) -> tuple[NodeStatus, dict[str, bool]]:
+    # An odd run of backslashes escapes %, while an even run starts a comment.
+    text = _COMMENT_RE.sub(r"\1", text)
     status = NodeStatus()
     explicit = {"blueprint": False, "formal": False, "agent": False}
     shorthand = _first(_STATUS_RE, text)

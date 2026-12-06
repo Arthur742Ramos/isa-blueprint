@@ -194,6 +194,22 @@ def test_latex_unknown_status_shorthand_raises_parse_error():
         )
 
 
+@pytest.mark.parametrize("comment_start", ["%", r"\\%"])
+def test_latex_commented_status_is_ignored(comment_start):
+    project = _parse(
+        r"""
+        \begin{lemma}
+        \label{lem-comment}
+        """
+        + comment_start
+        + r""" \status{proven} \formalstatus{typo}
+        Body. \% remains literal. \status{named}
+        \end{lemma}
+        """
+    )
+    assert project.nodes[0].status.formal == FormalStatus.NAMED
+
+
 def test_latex_accepts_explicit_isabelle_theory_and_session_macros():
     project = _parse(
         r"""
