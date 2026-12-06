@@ -210,6 +210,14 @@ def test_latex_commented_status_is_ignored(comment_start):
     assert project.nodes[0].status.formal == FormalStatus.NAMED
 
 
+@pytest.mark.parametrize("verbatim", [r"\verb|%|", r"\verb*+% \status{typo}+", r"\verb%text%"])
+def test_latex_status_after_literal_percent_is_active(verbatim):
+    project = _parse(
+        r"\begin{lemma}\label{lem-literal} Body. " + verbatim + r" \status{proved} \end{lemma}"
+    )
+    assert project.nodes[0].status.formal == FormalStatus.PROVED
+
+
 def test_latex_accepts_explicit_isabelle_theory_and_session_macros():
     project = _parse(
         r"""
